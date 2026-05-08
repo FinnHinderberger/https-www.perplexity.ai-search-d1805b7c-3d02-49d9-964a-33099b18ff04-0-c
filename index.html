@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interaktive Karteikarten – Personalwirtschaft</title>
+
+  <style>
+    :root, [data-theme="light"] {
+      --text-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+      --text-sm: clamp(0.875rem, 0.8rem + 0.35vw, 1rem);
+      --text-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+      --text-lg: clamp(1.125rem, 1rem + 0.75vw, 1.5rem);
+      --text-xl: clamp(1.5rem, 1.2rem + 1.25vw, 2.25rem);
+      --text-2xl: clamp(2rem, 1.2rem + 2.5vw, 3.5rem);
+      --space-1: .25rem; --space-2: .5rem; --space-3: .75rem; --space-4: 1rem; --space-5: 1.25rem;
+      --space-6: 1.5rem; --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem; --space-16: 4rem;
+      --radius-md: .75rem; --radius-lg: 1rem; --radius-xl: 1.5rem; --radius-full: 9999px;
+      --color-bg: #f7f6f2; --color-surface: #fbfbf9; --color-surface-2: #f1efe9; --color-border: #d4d1ca;
+      --color-text: #28251d; --color-text-muted: #6c6a64; --color-text-faint: #9a9891; --color-text-inverse: #f9f8f4;
+      --color-primary: #01696f; --color-primary-hover: #0c4e54; --color-primary-highlight: #d8e7e4;
+      --shadow-sm: 0 1px 2px rgba(40,37,29,.06); --shadow-md: 0 10px 30px rgba(40,37,29,.08);
+      --font-display: Georgia, serif; --font-body: Arial, sans-serif;
+    }
+    [data-theme="dark"] {
+      --color-bg: #171614; --color-surface: #1c1b19; --color-surface-2: #23221f; --color-border: #393836;
+      --color-text: #e1dfdb; --color-text-muted: #b5b3ae; --color-text-faint: #84827d; --color-text-inverse: #171614;
+      --color-primary: #4f98a3; --color-primary-hover: #66aeb8; --color-primary-highlight: #243334;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: var(--font-body); font-size: var(--text-base); line-height: 1.6;
+      background:
+        radial-gradient(circle at top left, rgba(1,105,111,.08), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(1,105,111,.06), transparent 26%),
+        var(--color-bg);
+      color: var(--color-text);
+    }
+    .page { max-width: 1180px; margin: 0 auto; padding: var(--space-4); }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:var(--space-4); padding:var(--space-4) 0 var(--space-6); }
+    .brand { display:flex; align-items:center; gap:var(--space-3); font-weight:700; }
+    .logo { width:42px; height:42px; border-radius:14px; display:grid; place-items:center; background:linear-gradient(135deg,var(--color-primary),#6cb1b6); color:white; }
+    .theme-btn,.chip,.nav-btn,.flip-btn,.shuffle-btn {
+      border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-text);
+      border-radius:var(--radius-full); padding:.8rem 1rem; min-height:44px; cursor:pointer;
+    }
+    .hero { display:grid; grid-template-columns:1.15fr .85fr; gap:var(--space-6); }
+    .hero-card,.panel,.card-shell {
+      background:var(--color-surface); border:1px solid var(--color-border); border-radius:var(--radius-xl); box-shadow:var(--shadow-md);
+    }
+    .hero-card,.panel,.card-shell { padding:1.5rem; }
+    h1 { margin:0 0 var(--space-4); font-family:var(--font-display); font-size:var(--text-2xl); line-height:1.02; font-weight:600; }
+    .lead,.meta,.mini-list,.footer-note { color:var(--color-text-muted); }
+    .stats,.controls,.card-actions,.side-actions { display:flex; flex-wrap:wrap; gap:.75rem; }
+    .progress-bar { width:100%; height:14px; background:var(--color-surface-2); border-radius:999px; overflow:hidden; border:1px solid var(--color-border); }
+    .progress-fill { height:100%; width:12.5%; background:linear-gradient(90deg,var(--color-primary),#7ec0c3); transition:width .3s ease; }
+    main { padding: var(--space-8) 0 var(--space-12); }
+    .study-area { display:grid; grid-template-columns:1fr 320px; gap:var(--space-6); align-items:start; }
+    .flashcard { perspective:1400px; min-height:420px; cursor:pointer; }
+    .flashcard-inner { position:relative; width:100%; min-height:420px; transform-style:preserve-3d; transition:transform .7s ease; }
+    .flashcard.flipped .flashcard-inner { transform:rotateY(180deg); }
+    .flash-side {
+      position:absolute; inset:0; border-radius:1rem; padding:1.5rem; backface-visibility:hidden; display:flex; flex-direction:column; justify-content:space-between;
+      background:linear-gradient(180deg,var(--color-surface),var(--color-surface-2)); border:1px solid var(--color-border);
+    }
+    .flash-side.back { transform:rotateY(180deg); }
+    .label { font-size:var(--text-xs); text-transform:uppercase; letter-spacing:.16em; color:var(--color-text-faint); }
+    .question { font-family:var(--font-display); font-size:clamp(2rem,3vw,3rem); line-height:1.05; max-width:14ch; }
+    .example { margin-top:var(--space-4); padding:var(--space-4); border-radius:var(--radius-lg); background:var(--color-primary-highlight); }
+    .flip-btn { background:var(--color-primary); color:var(--color-text-inverse); border-color:transparent; font-weight:600; }
+    .list { display:grid; gap:.65rem; }
+    .list button {
+      width:100%; text-align:left; border:1px solid var(--color-border); background:var(--color-surface); color:var(--color-text);
+      border-radius:var(--radius-lg); padding:.9rem 1rem; min-height:44px; cursor:pointer;
+    }
+    .list button.active { border-color:var(--color-primary); background:var(--color-primary-highlight); }
+    @media (max-width:960px) { .hero,.study-area { grid-template-columns:1fr; } }
+    @media (max-width:640px) {
+      .topbar { flex-direction:column; align-items:flex-start; }
+      .flashcard,.flashcard-inner { min-height:480px; }
+      .card-actions,.controls,.side-actions { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">📘</div>
+        <span>Personalwirtschaft lernen</span>
+      </div>
+      <button class="theme-btn" type="button" id="themeToggle">🌙 Modus</button>
+    </header>
+
+    <section class="hero">
+      <div class="hero-card">
+        <p class="label">Interaktive Lernhilfe</p>
+        <h1>Karteikarten zu den Aufgaben der Personalwirtschaft</h1>
+        <p class="lead">Klicke auf eine Karte, um sie umzudrehen. Du kannst vor- und zurückspringen, die Reihenfolge mischen und einzelne Themen direkt auswählen.</p>
+        <div class="stats">
+          <span class="chip">8 Kernaufgaben</span>
+          <span class="chip">Frage-Antwort-Modus</span>
+          <span class="chip">Ideal für BWL</span>
+        </div>
+      </div>
+      <aside class="panel">
+        <h2>Lernstatus</h2>
+        <p class="meta"><span id="progressText">Karte 1 von 8</span></p>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="controls" style="margin-top: 1rem;">
+          <button class="shuffle-btn" id="shuffleBtn" type="button">Reihenfolge mischen</button>
+          <button class="chip" id="resetBtn" type="button">Zurücksetzen</button>
+        </div>
+      </aside>
+    </section>
+
+    <main>
+      <section class="study-area">
+        <div class="card-shell">
+          <h2>Lernkarten</h2>
+          <div class="flashcard" id="flashcard" tabindex="0">
+            <div class="flashcard-inner">
+              <article class="flash-side front">
+                <div>
+                  <p class="label">Vorderseite · Frage</p>
+                  <h3 class="question" id="questionText"></h3>
+                </div>
+                <div>
+                  <p class="mini-list" id="hintText"></p>
+                  <div class="card-actions">
+                    <button class="flip-btn" id="flipBtn" type="button">Antwort anzeigen</button>
+                    <button class="nav-btn" id="nextBtnMobile" type="button">Nächste Karte</button>
+                  </div>
+                </div>
+              </article>
+              <article class="flash-side back">
+                <div>
+                  <p class="label">Rückseite · Antwort</p>
+                  <div id="answerText"></div>
+                  <div class="example" id="exampleText"></div>
+                </div>
+                <div class="card-actions">
+                  <button class="flip-btn" id="flipBackBtn" type="button">Frage anzeigen</button>
+                  <button class="nav-btn" id="nextBtnBack" type="button">Weiter</button>
+                </div>
+              </article>
+            </div>
+          </div>
+          <div class="side-actions" style="margin-top:1rem;">
+            <button class="nav-btn" id="prevBtn" type="button">← Vorherige</button>
+            <button class="nav-btn" id="nextBtn" type="button">Nächste →</button>
+          </div>
+        </div>
+
+        <aside class="panel">
+          <h2>Themen</h2>
+          <div class="list" id="topicList"></div>
+        </aside>
+      </section>
+
+      <p class="footer-note">Lerntipp: Sprich die Antwort erst laut aus, bevor du die Karte umdrehst.</p>
+    </main>
+  </div>
+
+  <script>
+    const cards = [
+      {
+        title: 'Was ist Personalplanung?',
+        hint: 'Denke an Bedarf heute und in Zukunft.',
+        answer: 'Personalplanung bedeutet, den aktuellen und zukünftigen Personalbedarf eines Unternehmens zu ermitteln. Dabei wird geprüft, wie viele Mitarbeitende mit welchen Qualifikationen benötigt werden.',
+        example: 'Beispiel: Ein Unternehmen plant eine neue Filiale und berechnet deshalb frühzeitig, wie viele Verkäuferinnen, Verkäufer und Führungskräfte gebraucht werden.'
+      },
+      {
+        title: 'Was umfasst Personalbeschaffung?',
+        hint: 'Hier geht es um die Gewinnung neuer Mitarbeitender.',
+        answer: 'Die Personalbeschaffung umfasst alle Maßnahmen, mit denen offene Stellen besetzt werden. Dazu gehören Recruiting, Stellenanzeigen, Bewerberauswahl und das Onboarding.',
+        example: 'Beispiel: Eine Firma schaltet Stellenanzeigen auf Jobportalen, führt Bewerbungsgespräche und erstellt danach den Arbeitsvertrag.'
+      },
+      {
+        title: 'Was bedeutet Personaleinsatz?',
+        hint: 'Es geht um den richtigen Mitarbeitenden am richtigen Platz.',
+        answer: 'Beim Personaleinsatz wird festgelegt, wo und wie Mitarbeitende am sinnvollsten eingesetzt werden. Dazu zählen Aufgabenverteilung, Schichtplanung und Arbeitszeitgestaltung.',
+        example: 'Beispiel: Eine Fachkraft aus der Buchhaltung wird nicht in der Produktion eingesetzt, sondern entsprechend ihrer Qualifikation im Finanzbereich.'
+      },
+      {
+        title: 'Welche Aufgaben hat die Personalverwaltung?',
+        hint: 'Denke an laufende Verwaltungsarbeiten.',
+        answer: 'Die Personalverwaltung übernimmt operative und administrative Aufgaben. Dazu gehören Lohn- und Gehaltsabrechnung, Pflege der Personalakten, Krankmeldungen, Urlaubsverwaltung und Vertragsunterlagen.',
+        example: 'Beispiel: Wenn ein Mitarbeitender krank ist, dokumentiert die Personalverwaltung den Ausfall und verarbeitet die Meldung korrekt.'
+      },
+      {
+        title: 'Was ist Personalentwicklung?',
+        hint: 'Hier steht Förderung im Mittelpunkt.',
+        answer: 'Personalentwicklung umfasst alle Maßnahmen, die Fähigkeiten, Wissen und Kompetenzen der Mitarbeitenden ausbauen. Dazu gehören Schulungen, Weiterbildungen und Karriereplanung.',
+        example: 'Beispiel: Ein Unternehmen bietet Führungskräftetrainings oder IT-Schulungen an, damit Mitarbeitende neue Aufgaben übernehmen können.'
+      },
+      {
+        title: 'Was bedeutet Personalfreisetzung?',
+        hint: 'Dabei verlassen Mitarbeitende ganz oder zeitweise das Unternehmen.',
+        answer: 'Personalfreisetzung beschreibt den Abbau oder die zeitweise Freistellung von Personal. Das kann durch Kündigung, Aufhebungsvertrag, Elternzeit oder Altersteilzeit geschehen.',
+        example: 'Beispiel: Wegen sinkender Aufträge baut ein Betrieb Stellen ab oder versetzt Mitarbeitende in eine Übergangsregelung.'
+      },
+      {
+        title: 'Welche Rolle spielt Personalführung?',
+        hint: 'Denk an Motivation, Zusammenarbeit und Leistung.',
+        answer: 'Personalführung bedeutet, Mitarbeitende zu leiten, zu motivieren und ihre Zusammenarbeit zu fördern. Dazu gehören Feedback, Kommunikation, Zielvereinbarungen und Konfliktlösung.',
+        example: 'Beispiel: Eine Teamleitung führt regelmäßige Mitarbeitergespräche und unterstützt das Team bei Problemen im Arbeitsalltag.'
+      },
+      {
+        title: 'Was ist Personalvergütung?',
+        hint: 'Es geht um Bezahlung und Anreize.',
+        answer: 'Personalvergütung umfasst die Gestaltung von Löhnen, Gehältern, Prämien und weiteren Anreizsystemen. Ziel ist eine faire Entlohnung sowie Motivation und Bindung der Mitarbeitenden.',
+        example: 'Beispiel: Neben dem Grundgehalt erhalten Beschäftigte einen Bonus, wenn bestimmte Unternehmensziele erreicht werden.'
+      }
+    ];
+
+    const flashcard = document.getElementById('flashcard');
+    const questionText = document.getElementById('questionText');
+    const hintText = document.getElementById('hintText');
+    const answerText = document.getElementById('answerText');
+    const exampleText = document.getElementById('exampleText');
+    const progressText = document.getElementById('progressText');
+    const progressFill = document.getElementById('progressFill');
+    const topicList = document.getElementById('topicList');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const themeToggle = document.getElementById('themeToggle');
+
+    const navButtons = {
+      prev: document.getElementById('prevBtn'),
+      next: document.getElementById('nextBtn'),
+      nextMobile: document.getElementById('nextBtnMobile'),
+      nextBack: document.getElementById('nextBtnBack'),
+      flipFront: document.getElementById('flipBtn'),
+      flipBack: document.getElementById('flipBackBtn')
+    };
+
+    let currentIndex = 0;
+    let shuffled = false;
+    let deck = [...cards];
+
+    function renderTopics() {
+      topicList.innerHTML = '';
+      deck.forEach((card, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = (index + 1) + '. ' + card.title;
+        btn.className = index === currentIndex ? 'active' : '';
+        btn.addEventListener('click', () => {
+          currentIndex = index;
+          setFlipped(false);
+          updateCard();
+        });
+        topicList.appendChild(btn);
+      });
+    }
+
+    function setFlipped(value) {
+      flashcard.classList.toggle('flipped', value);
+    }
+
+    function updateCard() {
+      const card = deck[currentIndex];
+      questionText.textContent = card.title;
+      hintText.textContent = card.hint;
+      answerText.textContent = card.answer;
+      exampleText.textContent = card.example;
+      progressText.textContent = `Karte ${currentIndex + 1} von ${deck.length}`;
+      progressFill.style.width = `${((currentIndex + 1) / deck.length) * 100}%`;
+      navButtons.prev.disabled = currentIndex === 0;
+      [navButtons.next, navButtons.nextMobile, navButtons.nextBack].forEach(btn => btn.disabled = currentIndex === deck.length - 1);
+      renderTopics();
+    }
+
+    function nextCard() {
+      if (currentIndex < deck.length - 1) {
+        currentIndex += 1;
+        setFlipped(false);
+        updateCard();
+      }
+    }
+
+    function prevCard() {
+      if (currentIndex > 0) {
+        currentIndex -= 1;
+        setFlipped(false);
+        updateCard();
+      }
+    }
+
+    function shuffleDeck() {
+      shuffled = !shuffled;
+      shuffleBtn.textContent = shuffled ? 'Gemischt aktiv' : 'Reihenfolge mischen';
+      deck = shuffled ? [...cards].sort(() => Math.random() - 0.5) : [...cards];
+      currentIndex = 0;
+      setFlipped(false);
+      updateCard();
+    }
+
+    function resetDeck() {
+      shuffled = false;
+      shuffleBtn.textContent = 'Reihenfolge mischen';
+      deck = [...cards];
+      currentIndex = 0;
+      setFlipped(false);
+      updateCard();
+    }
+
+    flashcard.addEventListener('click', (e) => {
+      if (e.target.tagName.toLowerCase() === 'button') return;
+      setFlipped(!flashcard.classList.contains('flipped'));
+    });
+
+    navButtons.prev.addEventListener('click', prevCard);
+    navButtons.next.addEventListener('click', nextCard);
+    navButtons.nextMobile.addEventListener('click', nextCard);
+    navButtons.nextBack.addEventListener('click', nextCard);
+    navButtons.flipFront.addEventListener('click', () => setFlipped(true));
+    navButtons.flipBack.addEventListener('click', () => setFlipped(false));
+    shuffleBtn.addEventListener('click', shuffleDeck);
+    resetBtn.addEventListener('click', resetDeck);
+
+    themeToggle.addEventListener('click', () => {
+      const html = document.documentElement;
+      const nextTheme = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', 
